@@ -82,9 +82,9 @@ export class CharacterSelectScene extends Phaser.Scene {
     this.add.text(1184, 151, '2P', {
       fontFamily: fontTech, fontStyle: 'bold', fontSize: '20px', color: '#ff8db4',
     }).setOrigin(1, 0.5);
-    this.p1RailAvatar = this.createRosterAvatar(142, 151, 'sword', 0.44)
+    this.p1RailAvatar = this.createRosterAvatar(142, 151, 'sword', 0.44, false, 1)
       .setVisible(false);
-    this.p2RailAvatar = this.createRosterAvatar(1138, 151, 'fist', 0.44, true)
+    this.p2RailAvatar = this.createRosterAvatar(1138, 151, 'fist', 0.44, true, 1)
       .setVisible(false);
     this.p1RailName = this.add.text(232, 151, '선택 대기', {
       fontFamily: fontBody, fontStyle: 'bold', fontSize: '14px', color: '#d6e8ff',
@@ -194,7 +194,7 @@ export class CharacterSelectScene extends Phaser.Scene {
 
   private showPreview(id: FighterId): void {
     const fighter = fighters[id];
-    if (this.previewAvatar) this.populateRosterAvatar(this.previewAvatar, id);
+    if (this.previewAvatar) this.populateRosterAvatar(this.previewAvatar, id, 1);
     this.previewName?.setText(fighter.title);
     this.previewRole?.setText(`${fighter.name}  //  ${fighter.role}`);
     this.previewStyle?.setText(fighter.style);
@@ -274,34 +274,34 @@ export class CharacterSelectScene extends Phaser.Scene {
     id: FighterId,
     scale: number,
     flipped = false,
+    playerNumber: 1 | 2 = 1,
   ): Phaser.GameObjects.Container {
     const avatar = this.add.container(x, y).setScale(flipped ? -scale : scale, scale);
-    this.populateRosterAvatar(avatar, id);
+    this.populateRosterAvatar(avatar, id, playerNumber);
     return avatar;
   }
 
   private populateRosterAvatar(
     avatar: Phaser.GameObjects.Container,
     id: FighterId,
+    playerNumber: 1 | 2 = 1,
   ): void {
     avatar.removeAll(true);
-    if (id !== 'sword' && id !== 'fist' && id !== 'minigun') {
-      avatar.add(this.add.image(0, 0, `fighter-${id}`).setTint(fighters[id].color));
-      return;
-    }
-
-    const body = this.add.image(-10, 0, 'fighter-body').setTint(fighters[id].color);
+    const tint = id === 'clock'
+      ? playerNumber === 1 ? 0xd4af37 : 0x35a85a
+      : fighters[id].color;
+    const body = this.add.image(-10, 0, 'fighter-body').setTint(tint);
     const weapon = this.add.image(0, -1, `weapon-${id}`)
       .setOrigin(0.12, 0.5)
       .setRotation(Phaser.Math.DegToRad(id === 'sword' ? -28 : id === 'fist' ? -8 : id === 'minigun' ? 1 : -4))
       .setScale(id === 'sword' ? 0.88 : id === 'fist' ? 0.84 : id === 'minigun' ? 0.616 : 0.88)
-      .setTint(0xffffff);
+      .setTint(tint);
     if (id === 'minigun') {
       const grip = this.add.image(-4, -8, 'weapon-minigun-grip')
         .setOrigin(1, 0.5)
         .setRotation(Phaser.Math.DegToRad(-36))
         .setScale(0.616)
-        .setTint(0xffffff);
+        .setTint(tint);
       avatar.add([body, weapon, grip]);
       return;
     }
