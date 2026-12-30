@@ -152,12 +152,13 @@ export class CharacterSelectScene extends Phaser.Scene {
 
   private card(x: number, y: number, id: FighterId, number: number): void {
     const fighter = fighters[id];
+    const accentColor = id === 'clock' ? 0xd4af37 : fighter.color;
     const shadow = this.add.rectangle(5, 7, 174, 148, 0x000000, 0.38);
     const panel = this.add.rectangle(0, 0, 174, 148, 0x0b1228, 0.98)
       .setStrokeStyle(2, 0x40527c, 0.78);
-    const top = this.add.rectangle(0, -71, 170, 6, fighter.color, 0.95);
-    const halo = this.add.circle(0, -23, 40, fighter.color, 0.075)
-      .setStrokeStyle(2, fighter.color, 0.26);
+    const top = this.add.rectangle(0, -71, 170, 6, accentColor, 0.95);
+    const halo = this.add.circle(0, -23, 40, accentColor, 0.075)
+      .setStrokeStyle(2, accentColor, 0.26);
     const avatar = this.createRosterAvatar(0, -22, id, 0.72);
     const name = this.add.text(0, 35, fighter.title, {
       fontFamily: fontDisplay, fontStyle: 'bold', fontSize: '12px', color: '#ffffff',
@@ -180,7 +181,7 @@ export class CharacterSelectScene extends Phaser.Scene {
       x, y, [shadow, panel, top, halo, avatar, name, type, numberBadge, selectedBadge],
     ).setSize(174, 148).setInteractive();
     container.on('pointerover', () => {
-      panel.setFillStyle(0x111b37).setStrokeStyle(3, fighter.color, 0.95);
+      panel.setFillStyle(0x111b37).setStrokeStyle(3, accentColor, 0.95);
       container.setScale(1.025);
       this.showPreview(id);
     });
