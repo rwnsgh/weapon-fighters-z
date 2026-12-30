@@ -610,8 +610,8 @@ export class FightScene extends Phaser.Scene {
       attacker.x + direction * 34,
       attacker.y - 34,
       'minigun-mode-energy-ball',
-    ).setDisplaySize(40, 31.5).setDepth(19);
-    const rangeRing = this.add.circle(sprite.x, sprite.y, 120, 0x27d8ff, 0.055)
+    ).setDisplaySize(80, 63).setDepth(19);
+    const rangeRing = this.add.circle(sprite.x, sprite.y, 240, 0x27d8ff, 0.055)
       .setStrokeStyle(2, 0x75eaff, 0.45)
       .setDepth(18);
     this.minigunEnergyBalls.push({
@@ -626,7 +626,7 @@ export class FightScene extends Phaser.Scene {
   }
 
   private updateMinigunEnergyBalls(delta: number, now: number): void {
-    const radius = 120;
+    const radius = 240;
     for (let index = this.minigunEnergyBalls.length - 1; index >= 0; index -= 1) {
       const energyBall = this.minigunEnergyBalls[index];
       energyBall.sprite.x += energyBall.direction * energyBall.speed * delta / 1000;
