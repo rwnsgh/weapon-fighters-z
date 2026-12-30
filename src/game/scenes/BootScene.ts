@@ -148,7 +148,6 @@ export class BootScene extends Phaser.Scene {
         .lineBetween(x(35), y(28), x(35), y(15))
         .lineBetween(x(35), y(28), x(47), y(34));
       g.fillStyle(metal).fillCircle(x(35), y(28), s(4));
-      polygon([54, 37, 75, 43, 70, 51, 49, 42], shade, Math.max(2, s(3)));
       return;
     }
     if (id === 'plant') {
