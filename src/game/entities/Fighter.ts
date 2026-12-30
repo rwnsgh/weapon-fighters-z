@@ -289,7 +289,10 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
       this.jumpCutApplied = false;
     }
     const mobileMinigunBurst = this.currentAttack?.config.id === 'minigun-burst';
-    const actionLocked = (this.currentAttack && !mobileMinigunBurst) || swordSlamLandingLocked
+    const mobileClockAttack = this.fighterConfig.id === 'clock'
+      && (this.currentAttack?.config.id === 'clock-wave'
+        || this.currentAttack?.config.id === 'clock-minute-hand');
+    const actionLocked = (this.currentAttack && !mobileMinigunBurst && !mobileClockAttack) || swordSlamLandingLocked
       || this.state === 'HITSTUN' || this.state === 'STUN';
     if (swordSlamLandingLocked) {
       this.setAcceleration(0, 0);
