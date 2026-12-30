@@ -628,24 +628,20 @@ export class FightScene extends Phaser.Scene {
       graphic.destroy();
     }
 
-    [0, 85, 170].forEach((delay, index) => {
-      this.time.delayedCall(delay, () => {
-        const particle = this.add.image(
-          fighter.x + fighter.facing * (36 + index * 10),
-          fighter.y - 70 - index * 5,
-          textureKey,
-        ).setDisplaySize(58, 44).setAlpha(0.42).setDepth(21);
-        particle.setFlipX(fighter.facing < 0);
-        this.tweens.add({
-          targets: particle,
-          x: particle.x + fighter.facing * 16,
-          y: particle.y - 42,
-          alpha: 0,
-          scale: 1.22,
-          duration: 560,
-          onComplete: () => particle.destroy(),
-        });
-      });
+    const particle = this.add.image(
+      fighter.x + fighter.facing * 36,
+      fighter.y - 70,
+      textureKey,
+    ).setDisplaySize(116, 88).setAlpha(0.42).setDepth(21);
+    particle.setFlipX(fighter.facing < 0);
+    this.tweens.add({
+      targets: particle,
+      x: particle.x + fighter.facing * 24,
+      y: particle.y - 48,
+      alpha: 0,
+      scale: 1.12,
+      duration: 650,
+      onComplete: () => particle.destroy(),
     });
   }
 
