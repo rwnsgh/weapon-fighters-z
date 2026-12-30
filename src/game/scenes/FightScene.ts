@@ -46,6 +46,7 @@ interface MinigunMissile {
   direction: -1 | 1;
   speed: number;
   ageMs: number;
+  nextTrailAt: number;
 }
 
 export class FightScene extends Phaser.Scene {
@@ -474,7 +475,7 @@ export class FightScene extends Phaser.Scene {
       .setDisplaySize(44, 56)
       .setRotation(direction === 1 ? Math.PI / 2 : -Math.PI / 2)
       .setDepth(19);
-    this.minigunMissiles.push({ sprite, attacker, direction, speed: 55, ageMs: 0 });
+    this.minigunMissiles.push({ sprite, attacker, direction, speed: 55, ageMs: 0, nextTrailAt: 0 });
   }
 
   private updateMinigunMissiles(delta: number, now: number): void {
@@ -483,6 +484,24 @@ export class FightScene extends Phaser.Scene {
       missile.ageMs += delta;
       missile.speed = Math.min(850, missile.speed + delta * 0.52);
       missile.sprite.x += missile.direction * missile.speed * delta / 1000;
+      if (missile.ageMs >= missile.nextTrailAt) {
+        missile.nextTrailAt = missile.ageMs + 34;
+        const flame = this.add.circle(
+          missile.sprite.x - missile.direction * 25,
+          missile.sprite.y + Phaser.Math.Between(-5, 5),
+          Phaser.Math.Between(4, 7),
+          Phaser.Math.RND.pick([0xff4b25, 0xffa52e, 0xffe58a]),
+          0.9,
+        ).setDepth(18);
+        this.tweens.add({
+          targets: flame,
+          x: flame.x - missile.direction * 24,
+          scale: 0.18,
+          alpha: 0,
+          duration: 180,
+          onComplete: () => flame.destroy(),
+        });
+      }
 
       const missileHitbox = new Phaser.Geom.Rectangle(
         missile.sprite.x - 22,
@@ -497,13 +516,13 @@ export class FightScene extends Phaser.Scene {
       const expired = missile.ageMs >= 3000;
 
       if (hitTarget || hitWall || expired) {
-        this.explodeMinigunMissile(missile, now);
+        this.explodeMinigunMissile(missile, now, hitTarget ? target : undefined);
         this.minigunMissiles.splice(index, 1);
       }
     }
   }
 
-  private explodeMinigunMissile(missile: MinigunMissile, now: number): void {
+  private explodeMinigunMissile(missile: MinigunMissile, now: number, directTarget?: Fighter): void {
     const { x, y } = missile.sprite;
     const blastRadius = 120;
     missile.sprite.destroy();
@@ -530,7 +549,8 @@ export class FightScene extends Phaser.Scene {
     );
     if (Phaser.Math.Distance.Between(x, y, nearest.x, nearest.y) > blastRadius) return;
 
-    if (target.receiveBonusHit(20, missile.direction * 220, -130, now, missile.attacker, 220, 'basic')) {
+    const damage = directTarget === target ? 15 : 5;
+    if (target.receiveBonusHit(damage, missile.direction * 220, -130, now, missile.attacker, 220, 'basic')) {
       this.sounds.play('hit');
       this.damageNumber(target.x, target.y - 82, target.lastDamageTaken);
       this.combat.showHitEffect(target.x, target.y - 24, missile.attacker.fighterConfig.color);
