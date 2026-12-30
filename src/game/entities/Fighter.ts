@@ -1162,7 +1162,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
       .setPosition(this.x + this.facing * reach, this.y + vertical)
       .setRotation(Phaser.Math.DegToRad(angle * this.facing))
       .setScale(this.facing * weaponScale, weaponScale)
-      .setFlipY(id === 'minigun')
+      .setFlipY(false)
       .setAlpha(this.alpha)
       .setVisible(
         this.visible

@@ -296,15 +296,18 @@ export class CharacterSelectScene extends Phaser.Scene {
     const body = this.add.image(-10, 0, 'fighter-body').setTint(tint);
     const weapon = this.add.image(0, -1, `weapon-${id}`)
       .setOrigin(0.12, 0.5)
-      .setRotation(Phaser.Math.DegToRad(id === 'sword' ? -28 : id === 'fist' ? -8 : id === 'minigun' ? 1 : -4))
+      .setRotation(Phaser.Math.DegToRad(id === 'sword' ? -28 : id === 'fist' ? -8 : -4))
       .setScale(id === 'sword' ? 0.88 : id === 'fist' ? 0.84 : id === 'minigun' ? 0.616 : 0.88)
+      .setFlipY(false)
       .setTint(weaponTint);
     if (id === 'minigun') {
-      const grip = this.add.image(-4, -8, 'weapon-minigun-grip')
+      const grip = this.add.image(-5, -1, 'weapon-minigun-grip')
         .setOrigin(1, 0.5)
-        .setRotation(Phaser.Math.DegToRad(-36))
+        .setRotation(Phaser.Math.DegToRad(60))
         .setScale(0.616)
-        .setTint(tint);
+        .setFlipX(true)
+        .setFlipY(true)
+        .setTint(0xffffff);
       avatar.add([body, weapon, grip]);
       return;
     }
