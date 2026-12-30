@@ -869,9 +869,20 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     if (!this.clockStackDisplay || !this.clockStackWobble
       || !this.clockMinuteHand || !this.clockStackPulses || !this.clockStackGlow) return;
     const stacks = Math.min(4, Math.max(0, this.stats.rage));
-    if (now >= this.timeStopStartedAt && now < this.timeStopUntil) {
-      const remaining = this.timeStopUntil - now;
-      this.clockMinuteHand.setRotation(-Math.PI * 2 * remaining / 1000);
+    const clockUltimate = this.currentAttack?.config.id === 'clock-stop'
+      ? this.currentAttack
+      : undefined;
+    if (clockUltimate?.phase === 'startup') {
+      const startupProgress = clockUltimate.config.startupMs > 0
+        ? Phaser.Math.Clamp((now - clockUltimate.startedAt) / clockUltimate.config.startupMs, 0, 1)
+        : 1;
+      this.clockMinuteHand.setRotation(Math.PI * 2 * startupProgress);
+    } else if (this.timeStopStartedAt > 0 && now < this.timeStopUntil) {
+      const duration = this.timeStopUntil - this.timeStopStartedAt;
+      const stopProgress = duration > 0
+        ? Phaser.Math.Clamp((now - this.timeStopStartedAt) / duration, 0, 1)
+        : 1;
+      this.clockMinuteHand.setRotation(Math.PI * 2 * (1 - stopProgress));
     } else {
       this.clockMinuteHand.setRotation(stacks * Math.PI / 2);
     }
