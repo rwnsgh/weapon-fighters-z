@@ -471,7 +471,7 @@ export class FightScene extends Phaser.Scene {
       const endX = owner.x + owner.facing * 190;
       const startY = owner.y - 42;
       const endY = owner.y - 34;
-      const arcHeight = 72;
+      const arcHeight = 112;
       const segments = 20;
       const points = Array.from({ length: segments + 1 }, (_, index) => {
         const t = index / segments;
