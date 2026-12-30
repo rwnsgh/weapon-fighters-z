@@ -174,7 +174,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
         }
       }
       this.clockStackGlow = scene.add.image(0, 0, glowTextureKey)
-        .setDisplaySize(112, 112).setAlpha(0);
+        .setDisplaySize(132, 132).setAlpha(0);
       this.clockStackDisplay.add(this.clockStackGlow);
       this.clockStackPulses = [43, 53, 63].map((radius, index) => {
         const wave = scene.add.graphics();
