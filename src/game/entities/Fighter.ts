@@ -25,6 +25,11 @@ export type FighterState =
   | 'HITSTUN' | 'STUN' | 'KO' | 'RESPAWN_INVULNERABLE';
 export type AttackPhase = 'startup' | 'active' | 'recovery';
 export type MinigunMode = 'rapid' | 'missile' | 'energy-ball';
+const minigunModeIconSizes: Record<MinigunMode, { width: number; height: number }> = {
+  rapid: { width: 44, height: 64 },
+  missile: { width: 51, height: 64 },
+  'energy-ball': { width: 64, height: 50 },
+};
 export type FighterStatusEffect =
   | 'invulnerable'
   | 'haste'
@@ -137,7 +142,10 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     ).setOrigin(0.5).setStrokeStyle(3, 0x05070d).setDepth(15).setName(`fighter-player-arrow-${playerNumber}`);
     if (config.id === 'minigun') {
       this.minigunModeIcon = scene.add.image(x, y - 145, 'minigun-mode-rapid')
-        .setOrigin(0.5).setDisplaySize(42, 56).setDepth(16);
+        .setOrigin(0.5).setDisplaySize(
+          minigunModeIconSizes.rapid.width,
+          minigunModeIconSizes.rapid.height,
+        ).setDepth(16);
     }
     if (config.id === 'minigun') {
       this.minigunGrip = scene.add.image(x, y - 28, 'weapon-minigun-grip')
@@ -173,7 +181,8 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     this.state = 'IDLE';
     this.currentAttack = undefined;
     this.minigunMode = 'rapid';
-    this.minigunModeIcon?.setTexture('minigun-mode-rapid').setDisplaySize(42, 56);
+    this.minigunModeIcon?.setTexture('minigun-mode-rapid')
+      .setDisplaySize(minigunModeIconSizes.rapid.width, minigunModeIconSizes.rapid.height);
     this.controlEnabled = false;
     this.invulnerableUntil = 0;
     this.slowedUntil = 0;
@@ -383,9 +392,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     this.minigunMode = this.minigunMode === 'rapid'
       ? 'missile'
       : this.minigunMode === 'missile' ? 'energy-ball' : 'rapid';
-    const iconSize = this.minigunMode === 'rapid'
-      ? { width: 42, height: 56 }
-      : { width: 64, height: 64 };
+    const iconSize = minigunModeIconSizes[this.minigunMode];
     this.minigunModeIcon?.setTexture(`minigun-mode-${this.minigunMode}`)
       .setDisplaySize(iconSize.width, iconSize.height);
   }
