@@ -145,7 +145,7 @@ export const fighters: Record<FighterId, FighterConfig> = {
     descriptions: {
       basic: '전방위 시계 파동 · 피해 3 · 적중 시 시간 스택 +1',
       skill: '공격·이동 속도 5초간 1.5배 · 반투명 파티클 · 마나 20',
-      ultimate: '1~5초 시간 정지 · 정지 중 분침 난사 · 마나 90',
+      ultimate: '2~6초 시간 정지 · 정지 중 분침 난사 · 마나 90',
     },
   },
   plant: {

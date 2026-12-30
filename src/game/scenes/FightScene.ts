@@ -847,7 +847,7 @@ export class FightScene extends Phaser.Scene {
     const attack = attacker.currentAttack;
     if (!attack) return;
     const target = attacker === this.p1 ? this.p2 : this.p1;
-    const duration = 1000 + Math.min(4, attack.sequence) * 1000;
+    const duration = 2000 + Math.min(4, attack.sequence) * 1000;
     attacker.timeStopStartedAt = this.time.now;
     target.applyStun(this.time.now, duration, true);
     const veil = this.add.rectangle(640, 360, 1280, 720, 0x6e5cff, 0.12).setDepth(13);
