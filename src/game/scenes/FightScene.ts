@@ -494,7 +494,13 @@ export class FightScene extends Phaser.Scene {
       const target = owner === this.p1 ? this.p2 : this.p1;
       if (now >= stream.nextDamageAt) {
         stream.nextDamageAt += 200;
-        const targetBox = target.getBodyHurtbox().clone().inflate(10, 10);
+        const hurtbox = target.getBodyHurtbox();
+        const targetBox = new Phaser.Geom.Rectangle(
+          hurtbox.x - 10,
+          hurtbox.y - 10,
+          hurtbox.width + 20,
+          hurtbox.height + 20,
+        );
         const touchesStream = points.slice(1).some((point, index) => {
           const previous = points[index];
           return Phaser.Geom.Intersects.LineToRectangle(
