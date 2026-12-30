@@ -161,7 +161,7 @@ export const fighters: Record<FighterId, FighterConfig> = {
     jumpVelocity: 705,
     basicAttack: {
       id: 'plant-water', name: '물 입자', damage: 1, manaCost: 0,
-      startupMs: 100, activeMs: 170, recoveryMs: 260, hitstunMs: 70,
+      startupMs: 100, activeMs: 170, recoveryMs: 260, hitstunMs: 0,
       knockbackX: 25, knockbackY: 15, hitboxWidth: 150, hitboxHeight: 190,
       hitboxOffsetX: 82, hitboxOffsetY: 50, hitstopMs: 18, lungeVelocity: 0,
     },

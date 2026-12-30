@@ -412,7 +412,7 @@ export class FightScene extends Phaser.Scene {
     for (let particle = 1; particle < 10; particle += 1) {
       this.time.delayedCall(particle * 58, () => {
         if (target.state === 'KO') return;
-        if (target.receiveBonusHit(1, attacker.facing * 12, 8, this.time.now, attacker, 55, 'basic')) {
+        if (target.receiveBonusHit(1, attacker.facing * 12, 8, this.time.now, attacker, 0, 'basic')) {
           this.damageNumber(target.x, target.y - 82, target.lastDamageTaken);
         }
       });
