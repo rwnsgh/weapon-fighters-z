@@ -28,6 +28,13 @@ interface PlantNode {
   view: Phaser.GameObjects.Container;
 }
 
+interface PlantWaterStream {
+  owner: Fighter;
+  view: Phaser.GameObjects.Graphics;
+  expiresAt: number;
+  nextDamageAt: number;
+}
+
 interface SwordSurface {
   left: number;
   right: number;
@@ -90,6 +97,7 @@ export class FightScene extends Phaser.Scene {
   private debugHandler?: () => void;
   private escapeHandler?: () => void;
   private plantNodes: PlantNode[] = [];
+  private plantWaterStreams: PlantWaterStream[] = [];
   private swordTrailAt = new Map<number, number>();
   private swordUltimateFreeze?: SwordUltimateFreeze;
   private minigunMissiles: MinigunMissile[] = [];
@@ -112,6 +120,8 @@ export class FightScene extends Phaser.Scene {
     this.minigunMissiles = [];
     this.minigunEnergyBalls = [];
     this.clockMinuteShots = [];
+    this.plantWaterStreams.forEach((stream) => stream.view.destroy());
+    this.plantWaterStreams = [];
 
     this.settings = this.registry.get('settings') as MatchSettings;
     this.drawArena();
@@ -231,6 +241,7 @@ export class FightScene extends Phaser.Scene {
     this.updateMinigunMissiles(delta, time);
     this.updateMinigunEnergyBalls(delta, time);
     this.updateClockMinuteShots(delta, time);
+    this.updatePlantWaterStreams(time);
     const swordUltimateFrozen = Boolean(
       this.swordUltimateFreeze && time < this.swordUltimateFreeze.until,
     );
@@ -370,7 +381,10 @@ export class FightScene extends Phaser.Scene {
       }
       if (fighter.fighterConfig.id === 'minigun' && kind === 'ultimate') this.spawnLaserBarrage(fighter);
       if (fighter.fighterConfig.id === 'clock' && kind === 'ultimate') this.startTimeStop(fighter);
-      if (fighter.fighterConfig.id === 'plant' && kind === 'basic') this.waterSeeds(fighter);
+      if (fighter.fighterConfig.id === 'plant' && kind === 'basic') {
+        this.waterSeeds(fighter);
+        this.startPlantWaterStream(fighter);
+      }
       if (fighter.fighterConfig.id === 'plant' && kind === 'skill') this.plantSeed(fighter);
       if (fighter.fighterConfig.id === 'plant' && kind === 'ultimate') this.launchTrees(fighter);
       if (fighter.fighterConfig.id === 'rock' && kind === 'skill') this.spawnRockSpikes(fighter);
@@ -429,8 +443,6 @@ export class FightScene extends Phaser.Scene {
           }
         });
       });
-    } else if (attacker.fighterConfig.id === 'plant' && attack.kind === 'basic') {
-      this.continueWaterStream(attacker, target);
     } else if (attacker.fighterConfig.id === 'rock' && attack.kind === 'basic') {
       this.time.delayedCall(70, () => {
         if (target.receiveBonusHit(3, attack.direction * 90, -50, this.time.now, attacker, 100, 'basic')) {
@@ -441,15 +453,45 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
-  private continueWaterStream(attacker: Fighter, target: Fighter): void {
-    for (let particle = 1; particle < 10; particle += 1) {
-      this.time.delayedCall(particle * 58, () => {
-        if (target.state === 'KO') return;
-        if (target.receiveBonusHit(1, attacker.facing * 12, 8, this.time.now, attacker, 0, 'basic')) {
+  private startPlantWaterStream(owner: Fighter): void {
+    const now = this.time.now;
+    const view = this.add.graphics().setDepth(13);
+    this.plantWaterStreams.push({ owner, view, expiresAt: now + 4000, nextDamageAt: now + 200 });
+  }
+
+  private updatePlantWaterStreams(now: number): void {
+    this.plantWaterStreams = this.plantWaterStreams.filter((stream) => {
+      if (now >= stream.expiresAt || stream.owner.state === 'KO') {
+        stream.view.destroy();
+        return false;
+      }
+
+      const { owner, view } = stream;
+      const startX = owner.x + owner.facing * 22;
+      const endX = owner.x + owner.facing * 190;
+      const beamY = owner.y - 42;
+      const beam = new Phaser.Geom.Rectangle(
+        Math.min(startX, endX),
+        beamY - 12,
+        Math.abs(endX - startX),
+        24,
+      );
+      view.clear();
+      view.lineStyle(18, 0x42dfff, 0.32).lineBetween(startX, beamY, endX, beamY);
+      view.lineStyle(7, 0x9af3ff, 0.9).lineBetween(startX, beamY, endX, beamY);
+      view.fillStyle(0xffffff, 0.95).fillCircle(endX, beamY, 4);
+
+      const target = owner === this.p1 ? this.p2 : this.p1;
+      if (now >= stream.nextDamageAt) {
+        stream.nextDamageAt += 200;
+        if (Phaser.Geom.Intersects.RectangleToRectangle(beam, target.getBodyHurtbox())
+          && target.receiveBonusHit(2, 0, 0, now, owner, 0, 'basic')) {
           this.damageNumber(target.x, target.y - 82, target.lastDamageTaken);
+          this.combat.showHitEffect(target.x, target.y - 24, 0x62e282);
         }
-      });
-    }
+      }
+      return true;
+    });
   }
 
   private spawnLaserBarrage(attacker: Fighter): void {
