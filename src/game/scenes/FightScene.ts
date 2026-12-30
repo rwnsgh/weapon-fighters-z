@@ -468,11 +468,11 @@ export class FightScene extends Phaser.Scene {
 
       const { owner, view } = stream;
       const startX = owner.x + owner.facing * 22;
-      const endX = owner.x + owner.facing * 190;
+      const endX = owner.x + owner.facing * 280;
       const startY = owner.y - 42;
-      const endY = owner.y - 34;
-      const arcHeight = 112;
-      const segments = 20;
+      const endY = owner.y - 32;
+      const arcHeight = 140;
+      const segments = 24;
       const points = Array.from({ length: segments + 1 }, (_, index) => {
         const t = index / segments;
         return {
@@ -480,26 +480,33 @@ export class FightScene extends Phaser.Scene {
           y: (1 - t) * startY + t * endY - arcHeight * 4 * t * (1 - t),
         };
       });
+      const waterShape = [
+        ...points,
+        ...points.slice().reverse().map((point, index) => {
+          const t = (segments - index) / segments;
+          return { x: point.x, y: point.y + 8 + 34 * t };
+        }),
+      ];
       view.clear();
-      [
-        { width: 18, color: 0x42dfff, alpha: 0.32 },
-        { width: 7, color: 0x9af3ff, alpha: 0.9 },
-      ].forEach(({ width, color, alpha }) => {
-        view.lineStyle(width, color, alpha).beginPath().moveTo(points[0].x, points[0].y);
-        points.slice(1).forEach((point) => view.lineTo(point.x, point.y));
-        view.strokePath();
+      view.fillStyle(0x08a9ec, 0.94).fillPoints(waterShape, true);
+      view.lineStyle(3, 0x07121c, 0.95).strokePoints(waterShape, true);
+      view.lineStyle(3, 0x75e8ff, 0.88).beginPath()
+        .moveTo(points[1].x, points[1].y + 5);
+      points.slice(2, -3).forEach((point, index) => {
+        const t = (index + 2) / segments;
+        view.lineTo(point.x, point.y + 8 + 34 * t);
       });
-      view.fillStyle(0xffffff, 0.95).fillCircle(endX, endY, 4);
+      view.strokePath();
 
       const target = owner === this.p1 ? this.p2 : this.p1;
       if (now >= stream.nextDamageAt) {
         stream.nextDamageAt += 200;
         const hurtbox = target.getBodyHurtbox();
         const targetBox = new Phaser.Geom.Rectangle(
-          hurtbox.x - 10,
-          hurtbox.y - 10,
-          hurtbox.width + 20,
-          hurtbox.height + 20,
+          hurtbox.x - 18,
+          hurtbox.y - 18,
+          hurtbox.width + 36,
+          hurtbox.height + 36,
         );
         const touchesStream = points.slice(1).some((point, index) => {
           const previous = points[index];
