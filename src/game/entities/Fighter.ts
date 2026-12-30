@@ -97,6 +97,10 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
   readonly playerLabel: Phaser.GameObjects.Text;
   readonly playerMarkerArrow: Phaser.GameObjects.Triangle;
   readonly minigunModeIcon?: Phaser.GameObjects.Image;
+  private readonly clockStackDisplay?: Phaser.GameObjects.Container;
+  private readonly clockStackWobble?: Phaser.GameObjects.Container;
+  private readonly clockMinuteHand?: Phaser.GameObjects.Container;
+  private readonly clockStackPulse?: Phaser.GameObjects.Graphics;
 
   constructor(
     scene: Phaser.Scene,
@@ -150,6 +154,40 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
           minigunModeIconSizes.rapid.width,
           minigunModeIconSizes.rapid.height,
         ).setDepth(16);
+    }
+    if (config.id === 'clock') {
+      this.clockStackDisplay = scene.add.container(x, y - 145).setDepth(16);
+      this.clockStackPulse = scene.add.graphics();
+      this.clockStackPulse.lineStyle(3, 0xffe231, 0.9).strokeCircle(0, 0, 44);
+      this.clockStackDisplay.add(this.clockStackPulse);
+      this.clockStackWobble = scene.add.container(0, 0);
+      const face = scene.add.graphics();
+      face.fillStyle(0xffd900, 1).lineStyle(5, 0x080808, 1);
+      face.fillCircle(0, 0, 37).strokeCircle(0, 0, 37);
+      face.lineStyle(3, 0x111111, 1).strokeCircle(0, 0, 29);
+      face.fillStyle(0xa95d00, 1).lineStyle(2, 0x111111, 1);
+      face.fillPoints([
+        new Phaser.Math.Vector2(-17, -39),
+        new Phaser.Math.Vector2(-10, -47),
+        new Phaser.Math.Vector2(10, -47),
+        new Phaser.Math.Vector2(18, -39),
+      ], true);
+      face.fillRect(-3, -28, 6, 8).fillRect(28, -3, 8, 6)
+        .fillRect(-3, 28, 6, 8).fillRect(-36, -3, 8, 6);
+      this.clockMinuteHand = scene.add.container(0, 0);
+      const minuteHand = scene.add.graphics();
+      minuteHand.fillStyle(0xe59c00, 1).lineStyle(2, 0x111111, 1);
+      minuteHand.fillPoints([
+        new Phaser.Math.Vector2(-5, 4),
+        new Phaser.Math.Vector2(-4, -24),
+        new Phaser.Math.Vector2(0, -31),
+        new Phaser.Math.Vector2(4, -24),
+        new Phaser.Math.Vector2(5, 4),
+      ], true);
+      minuteHand.fillCircle(0, 0, 4);
+      this.clockMinuteHand.add(minuteHand);
+      this.clockStackWobble.add([face, this.clockMinuteHand]);
+      this.clockStackDisplay.add(this.clockStackWobble);
     }
     if (config.id === 'minigun') {
       this.minigunGrip = scene.add.image(x, y - 28, 'weapon-minigun-grip')
@@ -213,6 +251,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     this.jumpCutApplied = false;
     this.bodyRef.enable = true;
     this.bodyRef.setGravityY(0);
+    this.updateClockStackVisual(this.scene.time.now);
     this.updateWeaponPose();
   }
 
@@ -223,6 +262,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     input: { left: boolean; right: boolean; jumpPressed: boolean; jumpHeld: boolean },
   ): void {
     this.updateAttack(now);
+    this.updateClockStackVisual(now);
     this.stats = regenerateMana(this.stats, this.fighterConfig.manaRegen, delta / 1000);
     this.updateBurn(now);
 
@@ -784,6 +824,27 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     else if (this.currentAttack?.phase === 'startup') this.setScale(0.92, 1.06);
     else if (this.currentAttack?.phase === 'active') this.setScale(1.18, 0.94);
     else this.setScale(1);
+  }
+
+  private updateClockStackVisual(now: number): void {
+    if (!this.clockStackDisplay || !this.clockStackWobble
+      || !this.clockMinuteHand || !this.clockStackPulse) return;
+    const stacks = Math.min(4, Math.max(0, this.stats.rage));
+    this.clockMinuteHand.setRotation(stacks * Math.PI / 2);
+    if (stacks >= 4) {
+      this.clockStackDisplay.setPosition(
+        this.x + Math.sin(now * 0.075) * 2.5,
+        this.y - 145 + Math.cos(now * 0.09) * 2.5,
+      );
+      const pulse = (Math.sin(now * 0.012) + 1) / 2;
+      this.clockStackPulse.setAlpha(0.2 + pulse * 0.55).setScale(0.88 + pulse * 0.28);
+      this.clockStackWobble.setRotation(Math.sin(now * 0.11) * 0.045);
+    } else {
+      this.clockStackDisplay.setPosition(this.x, this.y - 145);
+      this.clockStackPulse.setAlpha(0).setScale(1);
+      this.clockStackWobble.setRotation(0);
+    }
+    this.clockStackDisplay.setAlpha(this.alpha).setVisible(this.visible);
   }
 
   private updateBurn(now: number): void {
