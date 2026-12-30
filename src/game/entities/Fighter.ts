@@ -101,7 +101,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
   private readonly clockStackWobble?: Phaser.GameObjects.Container;
   private readonly clockMinuteHand?: Phaser.GameObjects.Container;
   private readonly clockStackPulses?: Phaser.GameObjects.Graphics[];
-  private readonly clockStackGlow?: Phaser.GameObjects.Graphics;
+  private readonly clockStackGlow?: Phaser.GameObjects.Image;
 
   constructor(
     scene: Phaser.Scene,
@@ -158,9 +158,23 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     }
     if (config.id === 'clock') {
       this.clockStackDisplay = scene.add.container(x, y - 156).setDepth(16).setScale(0.84);
-      this.clockStackGlow = scene.add.graphics();
-      this.clockStackGlow.fillStyle(0xffdf00, 0.2).fillCircle(0, 0, 46);
-      this.clockStackGlow.setAlpha(0);
+      const glowTextureKey = 'clock-stack-yellow-glow';
+      if (!scene.textures.exists(glowTextureKey)) {
+        const glowTexture = scene.textures.createCanvas(glowTextureKey, 128, 128);
+        if (glowTexture) {
+          const context = glowTexture.context;
+          const gradient = context.createRadialGradient(64, 64, 5, 64, 64, 64);
+          gradient.addColorStop(0, 'rgba(255, 224, 0, 0.92)');
+          gradient.addColorStop(0.42, 'rgba(255, 220, 0, 0.62)');
+          gradient.addColorStop(0.78, 'rgba(255, 216, 0, 0.2)');
+          gradient.addColorStop(1, 'rgba(255, 216, 0, 0)');
+          context.fillStyle = gradient;
+          context.fillRect(0, 0, 128, 128);
+          glowTexture.refresh();
+        }
+      }
+      this.clockStackGlow = scene.add.image(0, 0, glowTextureKey)
+        .setDisplaySize(112, 112).setAlpha(0);
       this.clockStackDisplay.add(this.clockStackGlow);
       this.clockStackPulses = [43, 53, 63].map((radius, index) => {
         const wave = scene.add.graphics();
