@@ -869,7 +869,12 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     if (!this.clockStackDisplay || !this.clockStackWobble
       || !this.clockMinuteHand || !this.clockStackPulses || !this.clockStackGlow) return;
     const stacks = Math.min(4, Math.max(0, this.stats.rage));
-    this.clockMinuteHand.setRotation(stacks * Math.PI / 2);
+    if (now >= this.timeStopStartedAt && now < this.timeStopUntil) {
+      const remaining = this.timeStopUntil - now;
+      this.clockMinuteHand.setRotation(-Math.PI * 2 * remaining / 1000);
+    } else {
+      this.clockMinuteHand.setRotation(stacks * Math.PI / 2);
+    }
     if (stacks >= 4) {
       this.clockStackDisplay.setPosition(
         this.x + Math.sin(now * 0.075) * 1,
