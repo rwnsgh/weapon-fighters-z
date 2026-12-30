@@ -470,9 +470,9 @@ export class FightScene extends Phaser.Scene {
     const direction = attacker.facing;
     const x = attacker.x + direction * 34;
     const y = attacker.y - 34;
-    const sprite = this.add.image(x, y, 'minigun-mode-missile-trimmed')
+    const sprite = this.add.image(x, y, 'minigun-projectile')
       .setDisplaySize(44, 56)
-      .setRotation(direction === 1 ? Math.PI / 3 : -2 * Math.PI / 3)
+      .setRotation(direction === 1 ? Math.PI / 2 : -Math.PI / 2)
       .setDepth(19);
     this.minigunMissiles.push({ sprite, attacker, direction, speed: 55, ageMs: 0 });
   }
@@ -505,7 +505,7 @@ export class FightScene extends Phaser.Scene {
 
   private explodeMinigunMissile(missile: MinigunMissile, now: number): void {
     const { x, y } = missile.sprite;
-    const blastRadius = 80;
+    const blastRadius = 120;
     missile.sprite.destroy();
     const explosion = this.add.circle(x, y, blastRadius, 0xff8a32, 0.28)
       .setStrokeStyle(6, 0xffd27a, 0.95)
