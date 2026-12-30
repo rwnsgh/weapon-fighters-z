@@ -550,7 +550,16 @@ export class FightScene extends Phaser.Scene {
     if (Phaser.Math.Distance.Between(x, y, nearest.x, nearest.y) > blastRadius) return;
 
     const damage = directTarget === target ? 15 : 5;
-    if (target.receiveBonusHit(damage, missile.direction * 220, -130, now, missile.attacker, 220, 'basic')) {
+    const hitstunMs = directTarget === target ? 900 : 220;
+    if (target.receiveBonusHit(
+      damage,
+      missile.direction * 220,
+      -130,
+      now,
+      missile.attacker,
+      hitstunMs,
+      'basic',
+    )) {
       this.sounds.play('hit');
       this.damageNumber(target.x, target.y - 82, target.lastDamageTaken);
       this.combat.showHitEffect(target.x, target.y - 24, missile.attacker.fighterConfig.color);
