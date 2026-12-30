@@ -320,7 +320,13 @@ export class FightScene extends Phaser.Scene {
     input: { basic: Phaser.Input.Keyboard.Key; skill: Phaser.Input.Keyboard.Key; ultimate: Phaser.Input.Keyboard.Key },
     now: number,
   ): void {
-    if (Phaser.Input.Keyboard.JustDown(input.basic)) fighter.tryAttack('basic', now);
+    const clockMinuteRepeat = fighter.fighterConfig.id === 'clock'
+      && now >= fighter.timeStopStartedAt
+      && now < fighter.timeStopUntil
+      && input.basic.isDown;
+    if (Phaser.Input.Keyboard.JustDown(input.basic) || clockMinuteRepeat) {
+      fighter.tryAttack('basic', now);
+    }
     if (Phaser.Input.Keyboard.JustDown(input.skill)) fighter.tryAttack('skill', now);
     if (Phaser.Input.Keyboard.JustDown(input.ultimate)) fighter.tryAttack('ultimate', now);
   }
