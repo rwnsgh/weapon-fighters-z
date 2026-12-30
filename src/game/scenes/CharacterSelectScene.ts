@@ -290,12 +290,15 @@ export class CharacterSelectScene extends Phaser.Scene {
     const tint = id === 'clock'
       ? playerNumber === 1 ? 0xd4af37 : 0x35a85a
       : fighters[id].color;
+    const weaponTint = id === 'sword' || id === 'fist' || id === 'minigun'
+      ? 0xffffff
+      : tint;
     const body = this.add.image(-10, 0, 'fighter-body').setTint(tint);
     const weapon = this.add.image(0, -1, `weapon-${id}`)
       .setOrigin(0.12, 0.5)
       .setRotation(Phaser.Math.DegToRad(id === 'sword' ? -28 : id === 'fist' ? -8 : id === 'minigun' ? 1 : -4))
       .setScale(id === 'sword' ? 0.88 : id === 'fist' ? 0.84 : id === 'minigun' ? 0.616 : 0.88)
-      .setTint(tint);
+      .setTint(weaponTint);
     if (id === 'minigun') {
       const grip = this.add.image(-4, -8, 'weapon-minigun-grip')
         .setOrigin(1, 0.5)
