@@ -488,6 +488,8 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
 
     if (kind === 'ultimate' && this.fighterConfig.id === 'fist') {
       this.stats = consumeRage(this.stats);
+    } else if (kind === 'skill' && this.fighterConfig.id === 'clock') {
+      this.hastenedUntil = now + 5000;
     } else if (kind === 'ultimate' && this.fighterConfig.id === 'clock') {
       const duration = 1000 + Math.min(4, this.stats.rage) * 1000;
       this.timeStopUntil = now + config.startupMs + duration;
