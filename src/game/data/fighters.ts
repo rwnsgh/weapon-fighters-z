@@ -126,9 +126,9 @@ export const fighters: Record<FighterId, FighterConfig> = {
     jumpVelocity: 720,
     basicAttack: {
       id: 'clock-wave', name: '시계 파동', damage: 3, manaCost: 0,
-      startupMs: 95, activeMs: 105, recoveryMs: 210, hitstunMs: 150,
+      startupMs: 95, activeMs: 105, recoveryMs: 210, hitstunMs: 0,
       knockbackX: 100, knockbackY: -45, hitboxWidth: 200, hitboxHeight: 200,
-      hitboxOffsetX: 0, hitboxOffsetY: 4, hitstopMs: 30,
+      hitboxOffsetX: 0, hitboxOffsetY: 4, hitstopMs: 0,
     },
     skill: {
       id: 'clock-haste', name: '시간 가속', damage: 0, manaCost: 20,
