@@ -51,6 +51,7 @@ interface MinigunMissile {
 
 interface MinigunEnergyBall {
   sprite: Phaser.GameObjects.Image;
+  rangeRing: Phaser.GameObjects.Arc;
   attacker: Fighter;
   direction: -1 | 1;
   speed: number;
@@ -178,7 +179,10 @@ export class FightScene extends Phaser.Scene {
       this.input.keyboard?.resetKeys();
       this.minigunMissiles.forEach((missile) => missile.sprite.destroy());
       this.minigunMissiles = [];
-      this.minigunEnergyBalls.forEach((energyBall) => energyBall.sprite.destroy());
+      this.minigunEnergyBalls.forEach((energyBall) => {
+        energyBall.sprite.destroy();
+        energyBall.rangeRing.destroy();
+      });
       this.minigunEnergyBalls = [];
     });
     this.startCountdown();
@@ -607,8 +611,12 @@ export class FightScene extends Phaser.Scene {
       attacker.y - 34,
       'minigun-mode-energy-ball',
     ).setDisplaySize(40, 40).setDepth(19);
+    const rangeRing = this.add.circle(sprite.x, sprite.y, 120, 0x27d8ff, 0.055)
+      .setStrokeStyle(2, 0x75eaff, 0.45)
+      .setDepth(18);
     this.minigunEnergyBalls.push({
       sprite,
+      rangeRing,
       attacker,
       direction,
       speed: 65,
@@ -622,10 +630,11 @@ export class FightScene extends Phaser.Scene {
     for (let index = this.minigunEnergyBalls.length - 1; index >= 0; index -= 1) {
       const energyBall = this.minigunEnergyBalls[index];
       energyBall.sprite.x += energyBall.direction * energyBall.speed * delta / 1000;
-      energyBall.sprite.rotation += energyBall.direction * delta * 0.0014;
+      energyBall.rangeRing.setPosition(energyBall.sprite.x, energyBall.sprite.y);
       const target = energyBall.attacker === this.p1 ? this.p2 : this.p1;
       if (energyBall.sprite.x < -24 || energyBall.sprite.x > this.scale.width + 24) {
         energyBall.sprite.destroy();
+        energyBall.rangeRing.destroy();
         this.minigunEnergyBalls.splice(index, 1);
         continue;
       }
@@ -650,7 +659,7 @@ export class FightScene extends Phaser.Scene {
       if (energyBall.inRangeSince === undefined) {
         energyBall.inRangeSince = now;
         energyBall.nextLightningAt = now + 500;
-        energyBall.nextDamageAt = now + 500;
+        energyBall.nextDamageAt = now + 1000;
         continue;
       }
       if (now >= energyBall.nextLightningAt) {
@@ -658,8 +667,8 @@ export class FightScene extends Phaser.Scene {
         this.drawPlasmaLightning(energyBall.sprite.x, energyBall.sprite.y, target.x, target.y - 20);
       }
       if (now < energyBall.nextDamageAt) continue;
-      energyBall.nextDamageAt = now + 250;
-      if (target.receiveBonusHit(1, 0, 0, now, energyBall.attacker, 0, 'basic')) {
+      energyBall.nextDamageAt = now + 1000;
+      if (target.receiveBonusHit(4, 0, 0, now, energyBall.attacker, 0, 'basic')) {
         this.sounds.play('hit');
         this.damageNumber(target.x, target.y - 82, target.lastDamageTaken);
         this.combat.showHitEffect(target.x, target.y - 24, 0x62edff);

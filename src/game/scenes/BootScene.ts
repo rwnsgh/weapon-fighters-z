@@ -10,7 +10,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('minigun-projectile', 'assets/minigun-projectile.svg');
     this.load.image('minigun-mode-rapid', 'assets/minigun-mode-rapid-trimmed.png');
     this.load.image('minigun-mode-missile', 'assets/minigun-mode-missile-trimmed.png');
-    this.load.image('minigun-mode-energy-ball', 'assets/minigun-mode-energy-ball-trimmed.png');
+    this.load.image('minigun-mode-energy-ball', 'assets/minigun-mode-energy-ball.svg');
   }
 
   create(): void {
