@@ -316,6 +316,10 @@ export class FightScene extends Phaser.Scene {
 
   private wireFighterEvents(fighter: Fighter): void {
     fighter.on('jump', () => this.sounds.play('jump'));
+    fighter.on('clock-skill', () => {
+      this.sounds.play('skill');
+      this.showClockSkillParticles(fighter);
+    });
     fighter.on('attack-start', (kind: AttackKind) => {
       this.sounds.play(kind === 'basic' ? 'attack' : kind === 'skill' ? 'skill' : 'ultimate');
       if (kind === 'basic' && fighter.fighterConfig.id === 'minigun'
@@ -602,6 +606,46 @@ export class FightScene extends Phaser.Scene {
       alpha: 0.05,
       duration: 950,
       onComplete: () => charge.destroy(),
+    });
+  }
+
+  private showClockSkillParticles(fighter: Fighter): void {
+    const textureKey = 'clock-skill-fast-forward';
+    if (!this.textures.exists(textureKey)) {
+      const graphic = this.make.graphics({ x: 0, y: 0 });
+      graphic.fillStyle(0x000000, 1);
+      graphic.fillPoints([
+        new Phaser.Math.Vector2(0, 0),
+        new Phaser.Math.Vector2(48, 40),
+        new Phaser.Math.Vector2(0, 80),
+      ], true);
+      graphic.fillPoints([
+        new Phaser.Math.Vector2(58, 0),
+        new Phaser.Math.Vector2(106, 40),
+        new Phaser.Math.Vector2(58, 80),
+      ], true);
+      graphic.generateTexture(textureKey, 106, 80);
+      graphic.destroy();
+    }
+
+    [0, 85, 170].forEach((delay, index) => {
+      this.time.delayedCall(delay, () => {
+        const particle = this.add.image(
+          fighter.x + fighter.facing * (36 + index * 10),
+          fighter.y - 70 - index * 5,
+          textureKey,
+        ).setDisplaySize(58, 44).setAlpha(0.42).setDepth(21);
+        particle.setFlipX(fighter.facing < 0);
+        this.tweens.add({
+          targets: particle,
+          x: particle.x + fighter.facing * 16,
+          y: particle.y - 42,
+          alpha: 0,
+          scale: 1.22,
+          duration: 560,
+          onComplete: () => particle.destroy(),
+        });
+      });
     });
   }
 
