@@ -182,6 +182,7 @@ export class FightScene extends Phaser.Scene {
       this.minigunEnergyBalls.forEach((energyBall) => {
         energyBall.sprite.destroy();
         energyBall.rangeRing.destroy();
+        energyBall.attacker.energyBallInFlight = false;
       });
       this.minigunEnergyBalls = [];
     });
@@ -605,6 +606,7 @@ export class FightScene extends Phaser.Scene {
   }
 
   private spawnMinigunEnergyBall(attacker: Fighter): void {
+    attacker.energyBallInFlight = true;
     const direction = attacker.facing;
     const sprite = this.add.image(
       attacker.x + direction * 34,
@@ -633,12 +635,35 @@ export class FightScene extends Phaser.Scene {
       energyBall.rangeRing.setPosition(energyBall.sprite.x, energyBall.sprite.y);
       const target = energyBall.attacker === this.p1 ? this.p2 : this.p1;
       if (energyBall.sprite.x < -24 || energyBall.sprite.x > this.scale.width + 24) {
+        this.spawnEnergyBallWallBurst(energyBall.sprite.x, energyBall.sprite.y);
+        energyBall.attacker.energyBallInFlight = false;
         energyBall.sprite.destroy();
         energyBall.rangeRing.destroy();
         this.minigunEnergyBalls.splice(index, 1);
         continue;
       }
       if (target.state === 'KO') continue;
+
+      const projectileBounds = new Phaser.Geom.Rectangle(
+        energyBall.sprite.x - 40,
+        energyBall.sprite.y - 31.5,
+        80,
+        63,
+      );
+      if (Phaser.Geom.Intersects.RectangleToRectangle(projectileBounds, target.getBodyHurtbox())) {
+        const hit = target.receiveBonusHit(25, energyBall.direction * 210, -120, now, energyBall.attacker, 220, 'basic');
+        if (hit) {
+          target.minigunSlowedUntil = Math.max(target.minigunSlowedUntil, now + 1500);
+          this.sounds.play('hit');
+          this.damageNumber(target.x, target.y - 82, target.lastDamageTaken);
+          this.combat.showHitEffect(target.x, target.y - 24, 0x62edff);
+        }
+        energyBall.attacker.energyBallInFlight = false;
+        energyBall.sprite.destroy();
+        energyBall.rangeRing.destroy();
+        this.minigunEnergyBalls.splice(index, 1);
+        continue;
+      }
 
       const hurtbox = target.getBodyHurtbox();
       const nearestX = Phaser.Math.Clamp(energyBall.sprite.x, hurtbox.left, hurtbox.right);
@@ -669,10 +694,39 @@ export class FightScene extends Phaser.Scene {
       if (now < energyBall.nextDamageAt) continue;
       energyBall.nextDamageAt = now + 1000;
       if (target.receiveBonusHit(4, 0, 0, now, energyBall.attacker, 0, 'basic')) {
+        target.minigunAttackSlowedUntil = Math.max(target.minigunAttackSlowedUntil, now + 200);
         this.sounds.play('hit');
         this.damageNumber(target.x, target.y - 82, target.lastDamageTaken);
         this.combat.showHitEffect(target.x, target.y - 24, 0x62edff);
       }
+    }
+  }
+
+  private spawnEnergyBallWallBurst(x: number, y: number): void {
+    const ring = this.add.circle(x, y, 18, 0x38dfff, 0.24)
+      .setStrokeStyle(4, 0xb7ffff, 0.95)
+      .setDepth(24);
+    this.tweens.add({
+      targets: ring,
+      scale: 2.4,
+      alpha: 0,
+      duration: 240,
+      onComplete: () => ring.destroy(),
+    });
+    for (let index = 0; index < 10; index += 1) {
+      const angle = Phaser.Math.DegToRad(index * 36 + Phaser.Math.Between(-12, 12));
+      const distance = Phaser.Math.Between(28, 58);
+      const spark = this.add.circle(x, y, Phaser.Math.Between(3, 6), 0x6eeeff, 0.95)
+        .setDepth(25);
+      this.tweens.add({
+        targets: spark,
+        x: x + Math.cos(angle) * distance,
+        y: y + Math.sin(angle) * distance,
+        scale: 0.2,
+        alpha: 0,
+        duration: Phaser.Math.Between(180, 300),
+        onComplete: () => spark.destroy(),
+      });
     }
   }
 

@@ -148,6 +148,7 @@ export class FightHUD {
       slow: { symbol: '◷', background: '#4d56a8' },
       weakened: { symbol: '−', background: '#6a526f' },
       'move-speed-down': { symbol: '⇣', background: '#5a3f91' },
+      'attack-speed-down': { symbol: '↯', background: '#784d9c' },
       burn: { symbol: '♨', background: '#b73525' },
       stun: { symbol: '✹', background: '#b37618' },
     };

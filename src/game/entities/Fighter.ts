@@ -38,6 +38,7 @@ export type FighterStatusEffect =
   | 'slow'
   | 'weakened'
   | 'move-speed-down'
+  | 'attack-speed-down'
   | 'burn'
   | 'stun';
 
@@ -64,6 +65,9 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
   manaFlashUntil = 0;
   invulnerableUntil = 0;
   slowedUntil = 0;
+  minigunSlowedUntil = 0;
+  minigunAttackSlowedUntil = 0;
+  energyBallInFlight = false;
   hastenedUntil = 0;
   enragedUntil = 0;
   timeStopUntil = 0;
@@ -186,6 +190,9 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     this.controlEnabled = false;
     this.invulnerableUntil = 0;
     this.slowedUntil = 0;
+    this.minigunSlowedUntil = 0;
+    this.minigunAttackSlowedUntil = 0;
+    this.energyBallInFlight = false;
     this.hastenedUntil = 0;
     this.enragedUntil = 0;
     this.timeStopUntil = 0;
@@ -321,7 +328,8 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     } else if (this.controlEnabled && !actionLocked && this.state !== 'RESPAWN_INVULNERABLE') {
       const slowScale = now < this.slowedUntil ? combatTuning.slowMoveScale : 1;
       const hasteScale = now < this.hastenedUntil ? 1.5 : 1;
-      const speedScale = slowScale * hasteScale * this.movementMultiplier;
+      const minigunSlowScale = now < this.minigunSlowedUntil ? 0.62 : 1;
+      const speedScale = slowScale * hasteScale * minigunSlowScale * this.movementMultiplier;
       const direction = Number(input.right) - Number(input.left);
       const acceleration = this.fighterConfig.moveSpeed
         * (grounded ? combatTuning.groundAcceleration : combatTuning.airAcceleration)
@@ -381,6 +389,8 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
       this.cycleMinigunMode();
       return false;
     }
+    if (this.fighterConfig.id === 'minigun' && kind === 'basic'
+      && this.minigunMode === 'energy-ball' && this.energyBallInFlight) return false;
     if (!this.canStartAttack()) {
       this.bufferedAttack = { kind, expiresAt: now + combatTuning.attackBufferMs };
       return false;
@@ -521,7 +531,11 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
       }
       return;
     }
-    const speed = now < this.hastenedUntil ? 1.5 : 1;
+    const hasteScale = now < this.hastenedUntil ? 1.5 : 1;
+    const minigunSlowScale = now < Math.max(this.minigunSlowedUntil, this.minigunAttackSlowedUntil)
+      ? 0.62
+      : 1;
+    const speed = hasteScale * minigunSlowScale;
     const elapsed = (now - attack.startedAt) * speed;
     const activeEnd = attack.config.startupMs + attack.config.activeMs;
     const total = activeEnd + attack.config.recoveryMs;
@@ -575,6 +589,10 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     if (now < this.hastenedUntil) effects.push('attack-speed-up');
     if (now < this.enragedUntil || this.damageMultiplier > 1) effects.push('damage-up');
     if (now < this.slowedUntil) effects.push('slow');
+    if (now < this.minigunSlowedUntil) effects.push('move-speed-down');
+    if (now < Math.max(this.minigunSlowedUntil, this.minigunAttackSlowedUntil)) {
+      effects.push('attack-speed-down');
+    }
     if (this.damageMultiplier < 1) effects.push('weakened');
     if (this.movementMultiplier < 1) effects.push('move-speed-down');
     if (now < this.burnUntil) effects.push('burn');
