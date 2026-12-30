@@ -40,6 +40,14 @@ interface SwordUltimateFreeze {
   p2: { x: number; y: number };
 }
 
+interface MinigunMissile {
+  sprite: Phaser.GameObjects.Image;
+  attacker: Fighter;
+  direction: -1 | 1;
+  speed: number;
+  ageMs: number;
+}
+
 export class FightScene extends Phaser.Scene {
   private settings!: MatchSettings;
   private p1!: Fighter;
@@ -63,6 +71,7 @@ export class FightScene extends Phaser.Scene {
   private plantNodes: PlantNode[] = [];
   private swordTrailAt = new Map<number, number>();
   private swordUltimateFreeze?: SwordUltimateFreeze;
+  private minigunMissiles: MinigunMissile[] = [];
 
   constructor() { super('FightScene'); }
 
@@ -77,6 +86,7 @@ export class FightScene extends Phaser.Scene {
     this.pauseObjects = [];
     this.controlsBeforePause = [false, false];
     this.countdown = undefined;
+    this.minigunMissiles = [];
 
     this.settings = this.registry.get('settings') as MatchSettings;
     this.drawArena();
@@ -153,6 +163,8 @@ export class FightScene extends Phaser.Scene {
       if (this.debugHandler) this.input.keyboard?.off('keydown-F2', this.debugHandler);
       if (this.escapeHandler) this.input.keyboard?.off('keydown-ESC', this.escapeHandler);
       this.input.keyboard?.resetKeys();
+      this.minigunMissiles.forEach((missile) => missile.sprite.destroy());
+      this.minigunMissiles = [];
     });
     this.startCountdown();
   }
@@ -174,6 +186,7 @@ export class FightScene extends Phaser.Scene {
     };
     this.p1.updateFighter(time, delta, this.p2.x, p1Move);
     this.p2.updateFighter(time, delta, this.p1.x, p2Move);
+    this.updateMinigunMissiles(delta, time);
     const swordUltimateFrozen = Boolean(
       this.swordUltimateFreeze && time < this.swordUltimateFreeze.until,
     );
@@ -451,6 +464,77 @@ export class FightScene extends Phaser.Scene {
     const across = Math.abs(dx * Math.cos(rotation) + dy * Math.sin(rotation));
     const along = Math.abs(dx * -Math.sin(rotation) + dy * Math.cos(rotation));
     return across <= width / 2 && along <= height / 2;
+  }
+
+  private spawnMinigunMissile(attacker: Fighter): void {
+    const direction = attacker.facing;
+    const x = attacker.x + direction * 34;
+    const y = attacker.y - 34;
+    const sprite = this.add.image(x, y, 'minigun-mode-missile-trimmed')
+      .setDisplaySize(44, 56)
+      .setRotation(direction === 1 ? Math.PI / 3 : -2 * Math.PI / 3)
+      .setDepth(19);
+    this.minigunMissiles.push({ sprite, attacker, direction, speed: 55, ageMs: 0 });
+  }
+
+  private updateMinigunMissiles(delta: number, now: number): void {
+    for (let index = this.minigunMissiles.length - 1; index >= 0; index -= 1) {
+      const missile = this.minigunMissiles[index];
+      missile.ageMs += delta;
+      missile.speed = Math.min(850, missile.speed + delta * 0.52);
+      missile.sprite.x += missile.direction * missile.speed * delta / 1000;
+
+      const missileHitbox = new Phaser.Geom.Rectangle(
+        missile.sprite.x - 22,
+        missile.sprite.y - 16,
+        44,
+        32,
+      );
+      const target = missile.attacker === this.p1 ? this.p2 : this.p1;
+      const hitTarget = target.state !== 'KO'
+        && Phaser.Geom.Intersects.RectangleToRectangle(missileHitbox, target.getBodyHurtbox());
+      const hitWall = missile.sprite.x <= 22 || missile.sprite.x >= this.scale.width - 22;
+      const expired = missile.ageMs >= 3000;
+
+      if (hitTarget || hitWall || expired) {
+        this.explodeMinigunMissile(missile, now);
+        this.minigunMissiles.splice(index, 1);
+      }
+    }
+  }
+
+  private explodeMinigunMissile(missile: MinigunMissile, now: number): void {
+    const { x, y } = missile.sprite;
+    const blastRadius = 80;
+    missile.sprite.destroy();
+    const explosion = this.add.circle(x, y, blastRadius, 0xff8a32, 0.28)
+      .setStrokeStyle(6, 0xffd27a, 0.95)
+      .setDepth(23);
+    const core = this.add.circle(x, y, blastRadius * 0.48, 0xffdf88, 0.7)
+      .setDepth(24);
+    this.tweens.add({
+      targets: [explosion, core],
+      alpha: 0,
+      scale: 1.12,
+      duration: 220,
+      onComplete: () => { explosion.destroy(); core.destroy(); },
+    });
+    this.cameras.main.shake(110, 0.006);
+
+    const target = missile.attacker === this.p1 ? this.p2 : this.p1;
+    if (target.state === 'KO') return;
+    const hurtbox = target.getBodyHurtbox();
+    const nearest = new Phaser.Math.Vector2(
+      Phaser.Math.Clamp(x, hurtbox.left, hurtbox.right),
+      Phaser.Math.Clamp(y, hurtbox.top, hurtbox.bottom),
+    );
+    if (Phaser.Math.Distance.Between(x, y, nearest.x, nearest.y) > blastRadius) return;
+
+    if (target.receiveBonusHit(20, missile.direction * 220, -130, now, missile.attacker, 220, 'basic')) {
+      this.sounds.play('hit');
+      this.damageNumber(target.x, target.y - 82, target.lastDamageTaken);
+      this.combat.showHitEffect(target.x, target.y - 24, missile.attacker.fighterConfig.color);
+    }
   }
 
   private startTimeStop(attacker: Fighter): void {
@@ -770,6 +854,10 @@ export class FightScene extends Phaser.Scene {
       }
       const attack = fighter.currentAttack;
       if (!attack) return;
+      if (fighter.minigunMode === 'missile') {
+        this.spawnMinigunMissile(fighter);
+        return;
+      }
       const target = fighter === this.p1 ? this.p2 : this.p1;
       const sequence = fighter.currentAttack?.sequence ?? 1;
       const count = minigunBurstCount(sequence);

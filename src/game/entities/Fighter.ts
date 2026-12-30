@@ -417,7 +417,9 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
       this.basicCounter += 1;
       sequence = this.basicCounter;
     }
-    if (kind === 'ultimate' && (this.fighterConfig.id === 'fist' || this.fighterConfig.id === 'clock')) {
+    if (kind === 'basic' && this.fighterConfig.id === 'minigun' && this.minigunMode === 'missile') {
+      config = { ...base, recoveryMs: 1300 };
+    } else if (kind === 'ultimate' && (this.fighterConfig.id === 'fist' || this.fighterConfig.id === 'clock')) {
       sequence = this.stats.rage;
     }
     if (kind === 'ultimate' && this.fighterConfig.id === 'fist') {
