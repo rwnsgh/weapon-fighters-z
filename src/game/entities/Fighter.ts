@@ -386,6 +386,13 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
       return false;
     }
     if (this.fighterConfig.id === 'minigun' && kind === 'skill') {
+      const modeSwitchCost = 20;
+      if (!canUseMana(this.stats, modeSwitchCost)) {
+        this.manaFlashUntil = now + 420;
+        this.emit('mana-empty');
+        return false;
+      }
+      this.stats = spendMana(this.stats, modeSwitchCost);
       this.cycleMinigunMode();
       return false;
     }
