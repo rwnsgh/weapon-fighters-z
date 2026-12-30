@@ -133,14 +133,23 @@ export class FightScene extends Phaser.Scene {
     const same = this.settings.p1 === this.settings.p2;
     const p1Spawn = this.settings.map === 'void' ? { x: 190, y: 330 } : { x: 330, y: 500 };
     const p2Spawn = this.settings.map === 'void' ? { x: 1090, y: 330 } : { x: 950, y: 500 };
-    this.p1 = new Fighter(this, p1Spawn.x, p1Spawn.y, p1Config, 1, p1Config.color);
+    this.p1 = new Fighter(
+      this,
+      p1Spawn.x,
+      p1Spawn.y,
+      p1Config,
+      1,
+      p1Config.id === 'clock' ? 0xd4af37 : p1Config.color,
+    );
     this.p2 = new Fighter(
       this,
       p2Spawn.x,
       p2Spawn.y,
       p2Config,
       2,
-      same ? p2Config.alternateColor : p2Config.color,
+      p2Config.id === 'clock'
+        ? 0x35a85a
+        : same ? p2Config.alternateColor : p2Config.color,
     );
     if (this.settings.map === 'meadow') {
       this.p1.setCollideWorldBounds(true);

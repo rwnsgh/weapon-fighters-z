@@ -160,17 +160,20 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
         ).setDepth(16);
     }
     if (config.id === 'clock') {
+      const clockPalette = playerNumber === 1
+        ? { glow: ['rgba(255, 224, 0, 0.92)', 'rgba(255, 220, 0, 0.62)', 'rgba(255, 216, 0, 0.2)', 'rgba(255, 216, 0, 0)'], pulse: 0xffe231, face: 0xffd900, accent: 0xa95d00, hand: 0xe59c00 }
+        : { glow: ['rgba(80, 255, 130, 0.92)', 'rgba(50, 225, 105, 0.62)', 'rgba(30, 190, 85, 0.2)', 'rgba(30, 190, 85, 0)'], pulse: 0x63f28c, face: 0x35c96b, accent: 0x16743a, hand: 0x20a856 };
       this.clockStackDisplay = scene.add.container(x, y - 156).setDepth(16).setScale(0.84);
-      const glowTextureKey = 'clock-stack-yellow-glow';
+      const glowTextureKey = `clock-stack-glow-${playerNumber}`;
       if (!scene.textures.exists(glowTextureKey)) {
         const glowTexture = scene.textures.createCanvas(glowTextureKey, 128, 128);
         if (glowTexture) {
           const context = glowTexture.context;
           const gradient = context.createRadialGradient(64, 64, 5, 64, 64, 64);
-          gradient.addColorStop(0, 'rgba(255, 224, 0, 0.92)');
-          gradient.addColorStop(0.42, 'rgba(255, 220, 0, 0.62)');
-          gradient.addColorStop(0.78, 'rgba(255, 216, 0, 0.2)');
-          gradient.addColorStop(1, 'rgba(255, 216, 0, 0)');
+          gradient.addColorStop(0, clockPalette.glow[0]);
+          gradient.addColorStop(0.42, clockPalette.glow[1]);
+          gradient.addColorStop(0.78, clockPalette.glow[2]);
+          gradient.addColorStop(1, clockPalette.glow[3]);
           context.fillStyle = gradient;
           context.fillRect(0, 0, 128, 128);
           glowTexture.refresh();
@@ -181,17 +184,17 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
       this.clockStackDisplay.add(this.clockStackGlow);
       this.clockStackPulses = [43, 53, 63].map((radius, index) => {
         const wave = scene.add.graphics();
-        wave.lineStyle(2.5, 0xffe231, 0.85 - index * 0.12).strokeCircle(0, 0, radius);
+        wave.lineStyle(2.5, clockPalette.pulse, 0.85 - index * 0.12).strokeCircle(0, 0, radius);
         wave.setAlpha(0);
         this.clockStackDisplay?.add(wave);
         return wave;
       });
       this.clockStackWobble = scene.add.container(0, 0);
       const face = scene.add.graphics();
-      face.fillStyle(0xffd900, 1).lineStyle(5, 0x080808, 1);
+      face.fillStyle(clockPalette.face, 1).lineStyle(5, 0x080808, 1);
       face.fillCircle(0, 0, 37).strokeCircle(0, 0, 37);
       face.lineStyle(3, 0x111111, 1).strokeCircle(0, 0, 29);
-      face.fillStyle(0xa95d00, 1).lineStyle(2, 0x111111, 1);
+      face.fillStyle(clockPalette.accent, 1).lineStyle(2, 0x111111, 1);
       face.fillPoints([
         new Phaser.Math.Vector2(-17, -39),
         new Phaser.Math.Vector2(-10, -47),
@@ -202,7 +205,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
         .fillRect(-3, 28, 6, 8).fillRect(-36, -3, 8, 6);
       this.clockMinuteHand = scene.add.container(0, 0);
       const minuteHand = scene.add.graphics();
-      minuteHand.fillStyle(0xe59c00, 1).lineStyle(2, 0x111111, 1);
+      minuteHand.fillStyle(clockPalette.hand, 1).lineStyle(2, 0x111111, 1);
       minuteHand.fillPoints([
         new Phaser.Math.Vector2(-5, 4),
         new Phaser.Math.Vector2(-4, -24),
