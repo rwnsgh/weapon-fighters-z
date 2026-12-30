@@ -60,6 +60,14 @@ interface MinigunEnergyBall {
   nextDamageAt: number;
 }
 
+interface ClockMinuteShot {
+  sprite: Phaser.GameObjects.Image;
+  owner: Fighter;
+  direction: -1 | 1;
+  released: boolean;
+  releaseAt: number;
+}
+
 export class FightScene extends Phaser.Scene {
   private settings!: MatchSettings;
   private p1!: Fighter;
@@ -85,6 +93,7 @@ export class FightScene extends Phaser.Scene {
   private swordUltimateFreeze?: SwordUltimateFreeze;
   private minigunMissiles: MinigunMissile[] = [];
   private minigunEnergyBalls: MinigunEnergyBall[] = [];
+  private clockMinuteShots: ClockMinuteShot[] = [];
 
   constructor() { super('FightScene'); }
 
@@ -101,6 +110,7 @@ export class FightScene extends Phaser.Scene {
     this.countdown = undefined;
     this.minigunMissiles = [];
     this.minigunEnergyBalls = [];
+    this.clockMinuteShots = [];
 
     this.settings = this.registry.get('settings') as MatchSettings;
     this.drawArena();
@@ -185,6 +195,8 @@ export class FightScene extends Phaser.Scene {
         energyBall.attacker.energyBallInFlight = false;
       });
       this.minigunEnergyBalls = [];
+      this.clockMinuteShots.forEach((shot) => shot.sprite.destroy());
+      this.clockMinuteShots = [];
     });
     this.startCountdown();
   }
@@ -208,6 +220,7 @@ export class FightScene extends Phaser.Scene {
     this.p2.updateFighter(time, delta, this.p1.x, p2Move);
     this.updateMinigunMissiles(delta, time);
     this.updateMinigunEnergyBalls(delta, time);
+    this.updateClockMinuteShots(delta, time);
     const swordUltimateFrozen = Boolean(
       this.swordUltimateFreeze && time < this.swordUltimateFreeze.until,
     );
@@ -306,16 +319,16 @@ export class FightScene extends Phaser.Scene {
     input: { basic: Phaser.Input.Keyboard.Key; skill: Phaser.Input.Keyboard.Key; ultimate: Phaser.Input.Keyboard.Key },
     now: number,
   ): void {
-    const rapidClockShot = fighter.fighterConfig.id === 'clock'
-      && now < fighter.timeStopUntil
-      && input.basic.isDown;
-    if (Phaser.Input.Keyboard.JustDown(input.basic) || rapidClockShot) fighter.tryAttack('basic', now);
+    if (Phaser.Input.Keyboard.JustDown(input.basic)) fighter.tryAttack('basic', now);
     if (Phaser.Input.Keyboard.JustDown(input.skill)) fighter.tryAttack('skill', now);
     if (Phaser.Input.Keyboard.JustDown(input.ultimate)) fighter.tryAttack('ultimate', now);
   }
 
   private wireFighterEvents(fighter: Fighter): void {
     fighter.on('jump', () => this.sounds.play('jump'));
+    fighter.on('clock-minute-hand-summon', (direction: -1 | 1) => {
+      this.spawnClockMinuteShot(fighter, direction);
+    });
     fighter.on('clock-skill', () => {
       this.sounds.play('skill');
       this.showClockSkillParticles(fighter);
@@ -828,6 +841,7 @@ export class FightScene extends Phaser.Scene {
     if (!attack) return;
     const target = attacker === this.p1 ? this.p2 : this.p1;
     const duration = 1000 + Math.min(4, attack.sequence) * 1000;
+    attacker.timeStopStartedAt = this.time.now;
     target.applyStun(this.time.now, duration, true);
     const veil = this.add.rectangle(640, 360, 1280, 720, 0x6e5cff, 0.12).setDepth(13);
     const label = this.add.text(640, 170, `TIME STOP  ${duration / 1000}s`, {
@@ -840,6 +854,89 @@ export class FightScene extends Phaser.Scene {
       delay: Math.max(300, duration - 350),
       duration: 350,
       onComplete: () => { veil.destroy(); label.destroy(); },
+    });
+  }
+
+  private spawnClockMinuteShot(owner: Fighter, direction: -1 | 1): void {
+    const textureKey = 'clock-minute-hand-projectile';
+    if (!this.textures.exists(textureKey)) {
+      const graphic = this.make.graphics({ x: 0, y: 0 });
+      graphic.fillStyle(0x090a0c, 1);
+      graphic.fillPoints([
+        new Phaser.Math.Vector2(16, 0),
+        new Phaser.Math.Vector2(22, 60),
+        new Phaser.Math.Vector2(19, 68),
+        new Phaser.Math.Vector2(19, 76),
+        new Phaser.Math.Vector2(25, 80),
+        new Phaser.Math.Vector2(28, 86),
+        new Phaser.Math.Vector2(25, 91),
+        new Phaser.Math.Vector2(20, 93),
+        new Phaser.Math.Vector2(16, 89),
+        new Phaser.Math.Vector2(12, 93),
+        new Phaser.Math.Vector2(7, 91),
+        new Phaser.Math.Vector2(4, 86),
+        new Phaser.Math.Vector2(7, 80),
+        new Phaser.Math.Vector2(13, 76),
+        new Phaser.Math.Vector2(13, 68),
+        new Phaser.Math.Vector2(10, 60),
+      ], true);
+      graphic.fillStyle(0xffdc12, 1).fillRect(15, 13, 2, 51).fillCircle(16, 86, 4);
+      graphic.generateTexture(textureKey, 32, 96);
+      graphic.destroy();
+    }
+    const sprite = this.add.image(owner.x, owner.y - 38, textureKey)
+      .setDisplaySize(24, 72)
+      .setRotation(direction * Math.PI / 2)
+      .setAlpha(0.86)
+      .setDepth(20);
+    this.clockMinuteShots.push({
+      sprite,
+      owner,
+      direction,
+      released: false,
+      releaseAt: owner.timeStopUntil,
+    });
+  }
+
+  private updateClockMinuteShots(delta: number, now: number): void {
+    this.clockMinuteShots = this.clockMinuteShots.filter((shot) => {
+      if (!shot.released) {
+        if (now < shot.releaseAt) return true;
+        shot.released = true;
+        shot.sprite.setAlpha(1);
+      }
+      shot.sprite.x += shot.direction * 720 * delta / 1000;
+      const target = shot.owner === this.p1 ? this.p2 : this.p1;
+      const hitbox = new Phaser.Geom.Rectangle(
+        shot.sprite.x - 20,
+        shot.sprite.y - 7,
+        40,
+        14,
+      );
+      if (Phaser.Geom.Intersects.RectangleToRectangle(hitbox, target.getBodyHurtbox())) {
+        const hit = target.receiveBonusHit(
+          3,
+          0,
+          0,
+          now,
+          shot.owner,
+          0,
+          'basic',
+          true,
+        );
+        if (hit) {
+          this.sounds.play('hit');
+          this.damageNumber(target.x, target.y - 82, target.lastDamageTaken);
+          this.combat.showHitEffect(target.x, target.y - 24, shot.owner.fighterConfig.color);
+        }
+        shot.sprite.destroy();
+        return false;
+      }
+      if (shot.sprite.x < -60 || shot.sprite.x > this.scale.width + 60) {
+        shot.sprite.destroy();
+        return false;
+      }
+      return true;
     });
   }
 

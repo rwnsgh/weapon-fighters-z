@@ -71,6 +71,8 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
   hastenedUntil = 0;
   enragedUntil = 0;
   timeStopUntil = 0;
+  timeStopStartedAt = 0;
+  private clockMinuteHandCooldownUntil = 0;
   movementMultiplier = 1;
   damageMultiplier = 1;
   lastDamageTaken = 0;
@@ -257,6 +259,8 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     this.hastenedUntil = 0;
     this.enragedUntil = 0;
     this.timeStopUntil = 0;
+    this.timeStopStartedAt = 0;
+    this.clockMinuteHandCooldownUntil = 0;
     this.movementMultiplier = 1;
     this.damageMultiplier = 1;
     this.basicCounter = 0;
@@ -464,6 +468,13 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     }
     if (this.fighterConfig.id === 'minigun' && kind === 'basic'
       && this.minigunMode === 'energy-ball' && this.energyBallInFlight) return false;
+    if (this.fighterConfig.id === 'clock' && kind === 'basic'
+      && now >= this.timeStopStartedAt && now < this.timeStopUntil) {
+      if (now < this.clockMinuteHandCooldownUntil) return false;
+      this.clockMinuteHandCooldownUntil = now + 200;
+      this.emit('clock-minute-hand-summon', this.facing);
+      return true;
+    }
     if (!this.canStartAttack()) {
       this.bufferedAttack = { kind, expiresAt: now + combatTuning.attackBufferMs };
       return false;
@@ -1131,6 +1142,9 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
       .setAlpha(this.alpha)
       .setVisible(
         this.visible
+        && !(id === 'clock'
+          && this.scene.time.now >= this.timeStopStartedAt
+          && this.scene.time.now < this.timeStopUntil)
         && (this.currentAttack?.config.id !== 'fist-rush'
           || (this.currentAttack.sequence >= 4 && this.currentAttack.phase === 'recovery')),
       )
