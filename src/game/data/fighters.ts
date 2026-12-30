@@ -127,7 +127,7 @@ export const fighters: Record<FighterId, FighterConfig> = {
     basicAttack: {
       id: 'clock-wave', name: '시계 파동', damage: 3, manaCost: 0,
       startupMs: 95, activeMs: 105, recoveryMs: 210, hitstunMs: 150,
-      knockbackX: 100, knockbackY: -45, hitboxWidth: 120, hitboxHeight: 120,
+      knockbackX: 100, knockbackY: -45, hitboxWidth: 180, hitboxHeight: 180,
       hitboxOffsetX: 0, hitboxOffsetY: 4, hitstopMs: 30,
     },
     skill: {

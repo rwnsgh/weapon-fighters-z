@@ -1175,6 +1175,18 @@ export class FightScene extends Phaser.Scene {
       return;
     }
     if (fighter.fighterConfig.id === 'clock') {
+      if (kind === 'basic') {
+        const wave = this.add.circle(fighter.x, fighter.y - 20, 90, color, 0.1)
+          .setStrokeStyle(7, 0xe5ceff, 0.95)
+          .setDepth(16);
+        this.tweens.add({
+          targets: wave,
+          alpha: 0,
+          duration: 260,
+          onComplete: () => wave.destroy(),
+        });
+        return;
+      }
       const ring = this.add.circle(
         fighter.x + fighter.facing * 80,
         fighter.y - 55,
