@@ -654,6 +654,7 @@ export class FightScene extends Phaser.Scene {
         const hit = target.receiveBonusHit(25, energyBall.direction * 210, -120, now, energyBall.attacker, 220, 'basic');
         if (hit) {
           target.minigunSlowedUntil = Math.max(target.minigunSlowedUntil, now + 1500);
+          this.spawnEnergyBallPlayerBurst(target.x, target.y - 20);
           this.sounds.play('hit');
           this.damageNumber(target.x, target.y - 82, target.lastDamageTaken);
           this.combat.showHitEffect(target.x, target.y - 24, 0x62edff);
@@ -699,6 +700,40 @@ export class FightScene extends Phaser.Scene {
         this.damageNumber(target.x, target.y - 82, target.lastDamageTaken);
         this.combat.showHitEffect(target.x, target.y - 24, 0x62edff);
       }
+    }
+  }
+
+  private spawnEnergyBallPlayerBurst(x: number, y: number): void {
+    const flash = this.add.circle(x, y, 52, 0x45e8ff, 0.72)
+      .setStrokeStyle(8, 0xe2ffff, 1)
+      .setDepth(27);
+    this.tweens.add({
+      targets: flash,
+      scale: 1.8,
+      alpha: 0,
+      duration: 260,
+      onComplete: () => flash.destroy(),
+    });
+    for (let index = 0; index < 18; index += 1) {
+      const angle = Phaser.Math.DegToRad(index * 20 + Phaser.Math.Between(-8, 8));
+      const distance = Phaser.Math.Between(70, 135);
+      const particle = this.add.circle(
+        x,
+        y,
+        Phaser.Math.Between(5, 10),
+        Phaser.Math.RND.pick([0x3bdcff, 0x9af6ff, 0xffffff]),
+        1,
+      ).setStrokeStyle(2, 0x168dbb, 0.9).setDepth(28);
+      this.tweens.add({
+        targets: particle,
+        x: x + Math.cos(angle) * distance,
+        y: y + Math.sin(angle) * distance,
+        scale: 0.12,
+        alpha: 0,
+        duration: Phaser.Math.Between(240, 380),
+        ease: 'Cubic.Out',
+        onComplete: () => particle.destroy(),
+      });
     }
   }
 
