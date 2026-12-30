@@ -469,22 +469,40 @@ export class FightScene extends Phaser.Scene {
       const { owner, view } = stream;
       const startX = owner.x + owner.facing * 22;
       const endX = owner.x + owner.facing * 190;
-      const beamY = owner.y - 42;
-      const beam = new Phaser.Geom.Rectangle(
-        Math.min(startX, endX),
-        beamY - 12,
-        Math.abs(endX - startX),
-        24,
-      );
+      const startY = owner.y - 42;
+      const endY = owner.y - 34;
+      const arcHeight = 72;
+      const segments = 20;
+      const points = Array.from({ length: segments + 1 }, (_, index) => {
+        const t = index / segments;
+        return {
+          x: Phaser.Math.Linear(startX, endX, t),
+          y: (1 - t) * startY + t * endY - arcHeight * 4 * t * (1 - t),
+        };
+      });
       view.clear();
-      view.lineStyle(18, 0x42dfff, 0.32).lineBetween(startX, beamY, endX, beamY);
-      view.lineStyle(7, 0x9af3ff, 0.9).lineBetween(startX, beamY, endX, beamY);
-      view.fillStyle(0xffffff, 0.95).fillCircle(endX, beamY, 4);
+      [
+        { width: 18, color: 0x42dfff, alpha: 0.32 },
+        { width: 7, color: 0x9af3ff, alpha: 0.9 },
+      ].forEach(({ width, color, alpha }) => {
+        view.lineStyle(width, color, alpha).beginPath().moveTo(points[0].x, points[0].y);
+        points.slice(1).forEach((point) => view.lineTo(point.x, point.y));
+        view.strokePath();
+      });
+      view.fillStyle(0xffffff, 0.95).fillCircle(endX, endY, 4);
 
       const target = owner === this.p1 ? this.p2 : this.p1;
       if (now >= stream.nextDamageAt) {
         stream.nextDamageAt += 200;
-        if (Phaser.Geom.Intersects.RectangleToRectangle(beam, target.getBodyHurtbox())
+        const targetBox = target.getBodyHurtbox().clone().inflate(10, 10);
+        const touchesStream = points.slice(1).some((point, index) => {
+          const previous = points[index];
+          return Phaser.Geom.Intersects.LineToRectangle(
+            new Phaser.Geom.Line(previous.x, previous.y, point.x, point.y),
+            targetBox,
+          );
+        });
+        if (touchesStream
           && target.receiveBonusHit(2, 0, 0, now, owner, 0, 'basic')) {
           this.damageNumber(target.x, target.y - 82, target.lastDamageTaken);
           this.combat.showHitEffect(target.x, target.y - 24, 0x62e282);
