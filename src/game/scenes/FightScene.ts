@@ -63,7 +63,8 @@ interface MinigunEnergyBall {
 interface ClockMinuteShot {
   sprite: Phaser.GameObjects.Image;
   owner: Fighter;
-  direction: -1 | 1;
+  velocityX: number;
+  velocityY: number;
   released: boolean;
   releaseAt: number;
 }
@@ -326,8 +327,8 @@ export class FightScene extends Phaser.Scene {
 
   private wireFighterEvents(fighter: Fighter): void {
     fighter.on('jump', () => this.sounds.play('jump'));
-    fighter.on('clock-minute-hand-summon', (direction: -1 | 1) => {
-      this.spawnClockMinuteShot(fighter, direction);
+    fighter.on('clock-minute-hand-summon', () => {
+      this.spawnClockMinuteShot(fighter);
     });
     fighter.on('clock-skill', () => {
       this.sounds.play('skill');
@@ -857,7 +858,7 @@ export class FightScene extends Phaser.Scene {
     });
   }
 
-  private spawnClockMinuteShot(owner: Fighter, direction: -1 | 1): void {
+  private spawnClockMinuteShot(owner: Fighter): void {
     const textureKey = 'clock-minute-hand-projectile';
     if (!this.textures.exists(textureKey)) {
       const graphic = this.make.graphics({ x: 0, y: 0 });
@@ -884,15 +885,18 @@ export class FightScene extends Phaser.Scene {
       graphic.generateTexture(textureKey, 32, 96);
       graphic.destroy();
     }
+    const target = owner === this.p1 ? this.p2 : this.p1;
+    const aimAngle = Phaser.Math.Angle.Between(owner.x, owner.y - 38, target.x, target.y - 20);
     const sprite = this.add.image(owner.x, owner.y - 38, textureKey)
       .setDisplaySize(24, 72)
-      .setRotation(direction * Math.PI / 2)
+      .setRotation(aimAngle + Math.PI / 2)
       .setAlpha(0.86)
       .setDepth(20);
     this.clockMinuteShots.push({
       sprite,
       owner,
-      direction,
+      velocityX: Math.cos(aimAngle),
+      velocityY: Math.sin(aimAngle),
       released: false,
       releaseAt: owner.timeStopUntil,
     });
@@ -905,15 +909,11 @@ export class FightScene extends Phaser.Scene {
         shot.released = true;
         shot.sprite.setAlpha(1);
       }
-      shot.sprite.x += shot.direction * 720 * delta / 1000;
+      shot.sprite.x += shot.velocityX * 1350 * delta / 1000;
+      shot.sprite.y += shot.velocityY * 1350 * delta / 1000;
       const target = shot.owner === this.p1 ? this.p2 : this.p1;
-      const hitbox = new Phaser.Geom.Rectangle(
-        shot.sprite.x - 20,
-        shot.sprite.y - 7,
-        40,
-        14,
-      );
-      if (Phaser.Geom.Intersects.RectangleToRectangle(hitbox, target.getBodyHurtbox())) {
+      const hitCircle = new Phaser.Geom.Circle(shot.sprite.x, shot.sprite.y, 14);
+      if (Phaser.Geom.Intersects.CircleToRectangle(hitCircle, target.getBodyHurtbox())) {
         const hit = target.receiveBonusHit(
           3,
           0,
@@ -932,7 +932,8 @@ export class FightScene extends Phaser.Scene {
         shot.sprite.destroy();
         return false;
       }
-      if (shot.sprite.x < -60 || shot.sprite.x > this.scale.width + 60) {
+      if (shot.sprite.x < -60 || shot.sprite.x > this.scale.width + 60
+        || shot.sprite.y < -60 || shot.sprite.y > this.scale.height + 60) {
         shot.sprite.destroy();
         return false;
       }

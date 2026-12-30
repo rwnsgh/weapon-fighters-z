@@ -472,7 +472,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
       && now >= this.timeStopStartedAt && now < this.timeStopUntil) {
       if (now < this.clockMinuteHandCooldownUntil) return false;
       this.clockMinuteHandCooldownUntil = now + 200;
-      this.emit('clock-minute-hand-summon', this.facing);
+      this.emit('clock-minute-hand-summon');
       return true;
     }
     if (!this.canStartAttack()) {
