@@ -89,6 +89,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
   private nextBurnAt = 0;
   private burnAttacker?: Fighter;
   private frozenUntil = 0;
+  private frozenPosition?: { x: number; y: number };
   private swordSlamDescending = false;
   private swordSlamLockedUntil = 0;
   private uppercutRiseLocked = false;
@@ -267,6 +268,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     this.burnUntil = 0;
     this.burnAttacker = undefined;
     this.frozenUntil = 0;
+    this.frozenPosition = undefined;
     this.swordSlamDescending = false;
     this.swordSlamLockedUntil = 0;
     this.uppercutRiseLocked = false;
@@ -325,8 +327,10 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     }
     if (now < this.frozenUntil) {
       this.bodyRef.setAllowGravity(false);
+      if (this.frozenPosition) this.setPosition(this.frozenPosition.x, this.frozenPosition.y);
       this.setVelocity(0, 0);
     } else {
+      this.frozenPosition = undefined;
       this.bodyRef.setAllowGravity(true);
     }
 
@@ -823,6 +827,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     this.setAccelerationX(0);
     if (freeze) {
       this.frozenUntil = Math.max(this.frozenUntil, now + durationMs);
+      this.frozenPosition = { x: this.x, y: this.y };
       this.setVelocity(0, 0);
     } else {
       this.setVelocityX(0);
