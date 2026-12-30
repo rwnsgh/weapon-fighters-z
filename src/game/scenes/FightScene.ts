@@ -629,8 +629,8 @@ export class FightScene extends Phaser.Scene {
     }
 
     const particle = this.add.image(
-      fighter.x + fighter.facing * 36,
-      fighter.y - 70,
+      fighter.x,
+      fighter.y - 52,
       textureKey,
     ).setDisplaySize(116, 88).setAlpha(0.42).setDepth(21);
     particle.setFlipX(fighter.facing < 0);
