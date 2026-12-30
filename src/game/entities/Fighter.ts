@@ -100,7 +100,9 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
   private readonly clockStackDisplay?: Phaser.GameObjects.Container;
   private readonly clockStackWobble?: Phaser.GameObjects.Container;
   private readonly clockMinuteHand?: Phaser.GameObjects.Container;
-  private readonly clockStackPulse?: Phaser.GameObjects.Graphics;
+  private readonly clockStackPulses?: Phaser.GameObjects.Graphics[];
+  private readonly clockMistParticles = new Set<Phaser.GameObjects.Arc>();
+  private nextClockMistAt = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -156,10 +158,14 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
         ).setDepth(16);
     }
     if (config.id === 'clock') {
-      this.clockStackDisplay = scene.add.container(x, y - 145).setDepth(16);
-      this.clockStackPulse = scene.add.graphics();
-      this.clockStackPulse.lineStyle(3, 0xffe231, 0.9).strokeCircle(0, 0, 44);
-      this.clockStackDisplay.add(this.clockStackPulse);
+      this.clockStackDisplay = scene.add.container(x, y - 156).setDepth(16).setScale(0.84);
+      this.clockStackPulses = [43, 53, 63].map((radius, index) => {
+        const wave = scene.add.graphics();
+        wave.lineStyle(2.5, 0xffe231, 0.85 - index * 0.12).strokeCircle(0, 0, radius);
+        wave.setAlpha(0);
+        this.clockStackDisplay?.add(wave);
+        return wave;
+      });
       this.clockStackWobble = scene.add.container(0, 0);
       const face = scene.add.graphics();
       face.fillStyle(0xffd900, 1).lineStyle(5, 0x080808, 1);
@@ -251,6 +257,7 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
     this.jumpCutApplied = false;
     this.bodyRef.enable = true;
     this.bodyRef.setGravityY(0);
+    this.clearClockMist();
     this.updateClockStackVisual(this.scene.time.now);
     this.updateWeaponPose();
   }
@@ -828,23 +835,64 @@ export class Fighter extends Phaser.Physics.Arcade.Sprite {
 
   private updateClockStackVisual(now: number): void {
     if (!this.clockStackDisplay || !this.clockStackWobble
-      || !this.clockMinuteHand || !this.clockStackPulse) return;
+      || !this.clockMinuteHand || !this.clockStackPulses) return;
     const stacks = Math.min(4, Math.max(0, this.stats.rage));
     this.clockMinuteHand.setRotation(stacks * Math.PI / 2);
     if (stacks >= 4) {
       this.clockStackDisplay.setPosition(
         this.x + Math.sin(now * 0.075) * 2.5,
-        this.y - 145 + Math.cos(now * 0.09) * 2.5,
+        this.y - 156 + Math.cos(now * 0.09) * 2.5,
       );
-      const pulse = (Math.sin(now * 0.012) + 1) / 2;
-      this.clockStackPulse.setAlpha(0.2 + pulse * 0.55).setScale(0.88 + pulse * 0.28);
+      this.clockStackPulses.forEach((wave, index) => {
+        const phase = (now * 0.012 - index * 1.15) % (Math.PI * 2);
+        const pulse = (Math.sin(phase) + 1) / 2;
+        wave.setAlpha(0.15 + pulse * 0.55).setScale(0.78 + pulse * 0.46);
+      });
       this.clockStackWobble.setRotation(Math.sin(now * 0.11) * 0.045);
+      if (now >= this.nextClockMistAt) {
+        this.spawnClockMist(now);
+        this.nextClockMistAt = now + 95;
+      }
     } else {
-      this.clockStackDisplay.setPosition(this.x, this.y - 145);
-      this.clockStackPulse.setAlpha(0).setScale(1);
+      this.clockStackDisplay.setPosition(this.x, this.y - 156);
+      this.clockStackPulses.forEach((wave) => wave.setAlpha(0).setScale(1));
       this.clockStackWobble.setRotation(0);
+      this.clearClockMist();
+      this.nextClockMistAt = now + 95;
     }
     this.clockStackDisplay.setAlpha(this.alpha).setVisible(this.visible);
+  }
+
+  private spawnClockMist(now: number): void {
+    const mist = this.scene.add.circle(
+      this.x + Phaser.Math.Between(-25, 25),
+      this.y - 150 + Phaser.Math.Between(-12, 12),
+      Phaser.Math.Between(5, 9),
+      0xffe44d,
+      0.28,
+    ).setDepth(15);
+    this.clockMistParticles.add(mist);
+    this.scene.tweens.add({
+      targets: mist,
+      x: mist.x + Phaser.Math.Between(-12, 12),
+      y: mist.y - Phaser.Math.Between(24, 38),
+      alpha: 0,
+      scale: 2.3,
+      duration: 480,
+      onComplete: () => {
+        this.clockMistParticles.delete(mist);
+        mist.destroy();
+      },
+    });
+    this.nextClockMistAt = now + 95;
+  }
+
+  private clearClockMist(): void {
+    this.clockMistParticles.forEach((mist) => {
+      this.scene.tweens.killTweensOf(mist);
+      mist.destroy();
+    });
+    this.clockMistParticles.clear();
   }
 
   private updateBurn(now: number): void {
